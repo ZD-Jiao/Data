@@ -1,8 +1,11 @@
 写一个python程序23-Serial_BT.py，用于读取关节角度、传感器数据，发送到串口；同时接收控制关节的指令。
-串口波特率是921600，串口是ttyACM0
+串口波特率是921600，8N1，串口是ttyACM0
 Linux_Shadow发给串口的消息格式：
 0x55 0x66 MSG_LEN(1byte) TYPE_Hand_CMD(1byte) 
-所有关节角度+所有传感器数据(小端，数据格式) 0x66 0x55
+所有关节角度+所有传感器数据 时间戳 0x66 0x55
+关节角度：floate32，小端，单位度
+时间戳采用小端序，8字节uint64，毫秒，PC时间
+
 MSG_LEN = Payload长度，不包含帧头、MSG_LEN自身、TYPE_Hand_CMD和帧尾
 TYPE_Hand_CMD = C1
 
@@ -11,15 +14,18 @@ TYPE_Hand_CMD = C1
 
 Linux_Shadow接收串口的消息格式：
 0x55 0x66 MSG_LEN(1byte) TYPE_Hand_CMD(1byte) 
-所有关节角度(小端，数据格式) 0x66 0x55
+所有关节角度(小端，数据格式) 时间戳 0x66 0x55
 MSG_LEN = Payload长度，不包含帧头、MSG_LEN自身、TYPE_Hand_CMD和帧尾
 TYPE_Hand_CMD = C2
+时间戳采用小端序，8字节uint64，毫秒，PC时间
+用于持续发送角度实时跟随
 
 Linux_Shadow接收串口的特殊命令：
 0x55 0x66 MSG_LEN(1byte) TYPE_Hand_CMD(1byte) 
-特殊命令 0x66 0x55
+特殊命令 时间戳 0x66 0x55
 MSG_LEN = Payload长度，不包含帧头、MSG_LEN自身、TYPE_Hand_CMD和帧尾
 TYPE_MOTOR_CMD = C3
+时间戳采用小端序，8字节uint64，毫秒，PC时间
 特殊命令：置零（当前坐标设为0）；停止运动并清空队列；回到原点等
-特殊命令：fist, open, six, ok, thumb, index，剩下的后面再增加
+特殊命令：停止并清空队列，fist, open, six, ok, thumb, index，（open就是回原点）剩下的后面再增加
 参考UDF_Gesture.py, 1-move_to_target.py
