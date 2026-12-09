@@ -1,94 +1,25 @@
-user@server:~$ lsb_release -a
-No LSB modules are available.
-Distributor ID:	Ubuntu
-Description:	Ubuntu 20.04.6 LTS
-Release:	20.04
-Codename:	focal
-user@server:~$ cat /etc/os-release
-NAME="Ubuntu"
-VERSION="20.04.6 LTS (Focal Fossa)"
-ID=ubuntu
-ID_LIKE=debian
-PRETTY_NAME="Ubuntu 20.04.6 LTS"
-VERSION_ID="20.04"
-HOME_URL="https://www.ubuntu.com/"
-SUPPORT_URL="https://help.ubuntu.com/"
-BUG_REPORT_URL="https://bugs.launchpad.net/ubuntu/"
-PRIVACY_POLICY_URL="https://www.ubuntu.com/legal/terms-and-policies/privacy-policy"
-VERSION_CODENAME=focal
-UBUNTU_CODENAME=focal
-user@server:~$ apt-cache policy pipewire
-pipewire:
-  Installed: (none)
-  Candidate: 0.2.7-1
-  Version table:
-     0.2.7-1 500
-        500 http://sg.archive.ubuntu.com/ubuntu focal/universe amd64 Packages
-user@server:~$ dpkg -1 | grep -E 'pipewire|libspa
-> ^C
-user@server:~$ dpkg -1 | grep -E 'pipewire|libspa'
-dpkg: error: unknown option -1
+写一个python程序23-Serial_BT.py，用于读取关节角度、传感器数据，发送到串口；同时接收控制关节的指令。
+串口波特率是921600，串口是ttyACM0
+Linux_Shadow发给串口的消息格式：
+0x55 0x66 MSG_LEN(1byte) TYPE_Hand_CMD(1byte) 
+所有关节角度+所有传感器数据(小端，数据格式) 0x66 0x55
+MSG_LEN = Payload长度，不包含帧头、MSG_LEN自身、TYPE_Hand_CMD和帧尾
+TYPE_Hand_CMD = C1
 
-Type dpkg --help for help about installing and deinstalling packages [*];
-Use 'apt' or 'aptitude' for user-friendly package management;
-Type dpkg -Dhelp for a list of dpkg debug flag values;
-Type dpkg --force-help for a list of forcing options;
-Type dpkg-deb --help for help about manipulating *.deb files;
+获取关节角度参考10-joint_state_subscriber.py
+获取传感器数据参考7-sensor_subscriber.py
 
-Options marked [*] produce a lot of output - pipe it through 'less' or 'more' !
-user@server:~$ which pipewire
-user@server:~$ pipewire --version
+Linux_Shadow接收串口的消息格式：
+0x55 0x66 MSG_LEN(1byte) TYPE_Hand_CMD(1byte) 
+所有关节角度(小端，数据格式) 0x66 0x55
+MSG_LEN = Payload长度，不包含帧头、MSG_LEN自身、TYPE_Hand_CMD和帧尾
+TYPE_Hand_CMD = C2
 
-Command 'pipewire' not found, but can be installed with:
-
-sudo apt install pipewire
-
-user@server:~$ sudo apt install pipewire
-Reading package lists... Done
-Building dependency tree       
-Reading state information... Done
-The following packages were automatically installed and are no longer required:
-  chromium-codecs-ffmpeg-extra gir1.2-goa-1.0 gstreamer1.0-vaapi
-  libgstreamer-plugins-bad1.0-0 nvidia-firmware-535-535.183.01
-Use 'sudo apt autoremove' to remove them.
-The following NEW packages will be installed:
-  pipewire
-0 upgraded, 1 newly installed, 0 to remove and 9 not upgraded.
-Need to get 222 kB of archives.
-After this operation, 1,442 kB of additional disk space will be used.
-Get:1 http://sg.archive.ubuntu.com/ubuntu focal/universe amd64 pipewire amd64 0.2.7-1 [222 kB]
-Fetched 222 kB in 1s (222 kB/s)  
-Selecting previously unselected package pipewire.
-(Reading database ... 218504 files and directories currently installed.)
-Preparing to unpack .../pipewire_0.2.7-1_amd64.deb ...
-Unpacking pipewire (0.2.7-1) ...
-Setting up pipewire (0.2.7-1) ...
-Created symlink /etc/systemd/user/default.target.wants/pipewire.service → /usr/l
-ib/systemd/user/pipewire.service.
-Created symlink /etc/systemd/user/sockets.target.wants/pipewire.socket → /usr/li
-b/systemd/user/pipewire.socket.
-Processing triggers for man-db (2.9.1-1) ...
-user@server:~$ which pipewire
-/usr/bin/pipewire
-user@server:~$ pipewire --version
-pipewire
-Compiled with libpipewire 0.2.7
-Linked with libpipewire 0.2.7
-user@server:~$ find /usr /usr/local -name 'libspa-support.so' 2>/dev/null
-/usr/lib/x86_64-linux-gnu/spa/support/libspa-support.so
-user@server:~$ find /usr /usr/local -type d -name 'spa*' 2>/dev/null | head -50
-/usr/src/linux-hwe-5.15-headers-5.15.0-138/sound/sparc
-/usr/src/linux-hwe-5.15-headers-5.15.0-138/arch/sparc
-/usr/src/linux-hwe-5.15-headers-5.15.0-138/drivers/net/ethernet/microchip/sparx5
-/usr/src/linux-hwe-5.15-headers-5.15.0-138/tools/testing/selftests/sparc64
-/usr/src/linux-hwe-5.15-headers-5.15.0-138/tools/perf/arch/sparc
-/usr/src/linux-hwe-5.15-headers-5.15.0-139/sound/sparc
-/usr/src/linux-hwe-5.15-headers-5.15.0-139/arch/sparc
-/usr/src/linux-hwe-5.15-headers-5.15.0-139/drivers/net/ethernet/microchip/sparx5
-/usr/src/linux-hwe-5.15-headers-5.15.0-139/tools/testing/selftests/sparc64
-/usr/src/linux-hwe-5.15-headers-5.15.0-139/tools/perf/arch/sparc
-/usr/lib/x86_64-linux-gnu/spa
-/usr/share/libreoffice/help/media/screenshots/modules/smath/ui/spacingdialog
-user@server:~$ ldd $(which gnome-control-center) | grep -E 'pipewire|spa'
-	libGLdispatch.so.0 => /lib/x86_64-linux-gnu/libGLdispatch.so.0 (0x00007f21fc5f7000)
-user@server:~$ env | grep -E 'SPA|PIPEWIRE|LD_LIBRARY'
+Linux_Shadow接收串口的特殊命令：
+0x55 0x66 MSG_LEN(1byte) TYPE_Hand_CMD(1byte) 
+特殊命令 0x66 0x55
+MSG_LEN = Payload长度，不包含帧头、MSG_LEN自身、TYPE_Hand_CMD和帧尾
+TYPE_MOTOR_CMD = C3
+特殊命令：置零（当前坐标设为0）；停止运动并清空队列；回到原点等
+特殊命令：fist, open, six, ok, thumb, index，剩下的后面再增加
+参考UDF_Gesture.py, 1-move_to_target.py
